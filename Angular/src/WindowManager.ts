@@ -53,6 +53,18 @@ export class WindowManager {
       }
     }
 
+    if(popup.hasTextColor()) {
+      config.textColor = popup.getTextColor() ?? undefined;
+    }
+
+    if(popup.hasBackground()) {
+      config.background = popup.getBackground() ?? undefined;
+    }
+
+    if(popup.hasButtons()) {
+      config.buttons = popup.getButtons();
+    }
+
     if(popup.hasElements()) {
       config.content = popup.getElements();
     }

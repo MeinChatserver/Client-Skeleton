@@ -3,16 +3,23 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { Frame, FrameConfig } from './Frame';
 import { Button } from './Components';
 import { PopupRenderer } from './PopupRenderer';
+import { PopupBackground, PopupButton } from './Models/Network/Popup';
 
 export interface PopupConfig extends FrameConfig {
   content?: any;
   showCloseButton?: boolean;
+  background?: PopupBackground;
+  buttons?: PopupButton[];
+  /** Schriftfarbe des Fensterrumpfs. */
+  textColor?: string;
 }
 
 export class PopupFrame extends Frame {
   protected content: any;
   protected eventListeners: Map<string, Function[]> = new Map();
   protected okButtonRef: ComponentRef<Button> | null = null;
+  /** Die eingestellten Knoepfe der Fussleiste - beim Aufraeumen zu zerstoeren. */
+  protected buttonRefs: ComponentRef<Button>[] = [];
   protected popupRenderer: PopupRenderer | null = null;
 
   constructor(
@@ -63,6 +70,7 @@ export class PopupFrame extends Frame {
 
     const body = this.frameDocument!.createElement('div');
     body.className = 'mcs-popup-body';
+    this.applyBackground(body);
     wrapper.appendChild(body);
 
     const footer = this.frameDocument!.createElement('div');
@@ -78,7 +86,31 @@ export class PopupFrame extends Frame {
     this.popupRenderer = new PopupRenderer(this.appRef, this.injector, this.frameDocument, sanitizer);
     this.popupRenderer.renderElements(elements, body);
 
-    this.renderOkButton();
+    this.renderButtons();
+  }
+
+  /**
+   * Setzt das Hintergrundbild des Fensterrumpfs.
+   *
+   * Dasselbe Vokabular wie im Chatraum: Das Bild steht in der CSS-Variablen
+   * --room-background-image, die Anordnung im Attribut data-position. Die Regeln
+   * dazu stehen in addPopupStyles() und stammen aus Client/CSS/Background.css.
+   */
+  private applyBackground(body: HTMLElement): void {
+    const config = this.config as PopupConfig;
+
+    if(config.textColor) {
+      body.style.setProperty('--window-text-color', config.textColor);
+    }
+
+    const background = config.background;
+
+    if(!background || !background.image) {
+      return;
+    }
+
+    body.style.setProperty('--room-background-image', `url("${background.image.replace(/"/g, '\\"')}")`);
+    body.setAttribute('data-position', background.position || 'STRETCHED');
   }
 
   private addPopupStyles(container: Element): void {
@@ -107,12 +139,46 @@ export class PopupFrame extends Frame {
         padding: 20px !important;
         overflow-y: auto !important;
         background: white !important;
+        /* Schriftfarbe des Fensters; ohne Angabe die Vorgabe. */
+        color: var(--window-text-color, #222) !important;
       }
+
+      /*
+        Hintergrundbild des Fensterrumpfs. Die Anordnungen entsprechen denen des
+        Chatraums (Client/CSS/Background.css) - dieselben Namen, damit im
+        Fenster-Designer dieselbe Auswahl steht.
+      */
+      .mcs-popup-body[data-position] {
+        background-image: var(--room-background-image) !important;
+        background-repeat: no-repeat !important;
+        background-position: center center !important;
+        background-size: cover !important;
+      }
+
+      .mcs-popup-body[data-position='STRETCHED'] { background-size: 100% 100% !important; }
+      .mcs-popup-body[data-position='SCALED_FILL_CENTER_1'] { background-size: cover !important; }
+      .mcs-popup-body[data-position='SCALED_FILL_CENTER_2'] { background-size: contain !important; }
+      .mcs-popup-body[data-position='SCALED_FILL_CENTER_3'] { background-size: auto !important; }
+      .mcs-popup-body[data-position='SCALED_HEIGHT_RIGHT'] { background-position: center right !important; background-size: auto 100px !important; }
+      .mcs-popup-body[data-position='SCALED_WIDTH_TOP'] { background-position: top center !important; background-size: 100px auto !important; }
+      .mcs-popup-body[data-position='SCALED_WIDTH_BOTTOM'] { background-position: bottom center !important; background-size: 100px auto !important; }
+      .mcs-popup-body[data-position='TILED'] { background-repeat: repeat !important; background-size: auto !important; }
+      .mcs-popup-body[data-position='TILED_ZOOM_2'] { background-repeat: repeat !important; background-size: 200% !important; }
+      .mcs-popup-body[data-position='TILED_ZOOM_3'] { background-repeat: repeat !important; background-size: 300% !important; }
+      .mcs-popup-body[data-position='TILED_ROWS_OFFSET'] { background-image: var(--room-background-image), var(--room-background-image) !important; background-repeat: repeat-x !important; background-position: 0 0, 50% 50% !important; background-size: auto !important; }
+      .mcs-popup-body[data-position='TILED_ROWS_ZOOM_2'] { background-image: var(--room-background-image), var(--room-background-image) !important; background-repeat: repeat-x !important; background-position: 0 0, 50% 50% !important; background-size: 200% !important; }
+      .mcs-popup-body[data-position='TILED_ROWS_ZOOM_3'] { background-image: var(--room-background-image), var(--room-background-image) !important; background-repeat: repeat-x !important; background-position: 0 0, 50% 50% !important; background-size: 300% !important; }
+      .mcs-popup-body[data-position='TILED_COLUMS'] { background-repeat: repeat-y !important; background-size: auto !important; }
+      .mcs-popup-body[data-position='TILED_COLUMS_ZOOM_2'] { background-repeat: repeat-y !important; background-size: 200% !important; }
+      .mcs-popup-body[data-position='TILED_COLUMS_ZOOM_3'] { background-repeat: repeat-y !important; background-size: 300% !important; }
+      .mcs-popup-body[data-position='CENTERED'] { background-position: 50% 50% !important; background-size: auto !important; }
+      .mcs-popup-body[data-position='CENTERED_2'] { background-position: 50% 50% !important; background-size: 200% !important; }
+      .mcs-popup-body[data-position='CENTERED_3'] { background-position: 50% 50% !important; background-size: 300% !important; }
 
       .mcs-popup-footer {
         flex: 0 !important;
         display: flex !important;
-        justify-content: flex-end !important;
+        justify-content: center !important;
         align-items: center !important;
         padding: 12px 20px !important;
         border-top: 1px solid #e0e0e0 !important;
@@ -597,6 +663,100 @@ export class PopupFrame extends Frame {
     `;
   }
 
+  /**
+   * Baut die Fussleiste aus den eingestellten Knoepfen.
+   *
+   * Ohne eigene Knoepfe bleibt es beim bisherigen einzelnen OK - das aber jetzt
+   * auch schliesst: Vorher trug es keinen Klick-Handler und war damit reine
+   * Zierde.
+   */
+  protected renderButtons(): void {
+    const buttons = (this.config as PopupConfig).buttons ?? [];
+
+    if(buttons.length === 0) {
+      this.renderOkButton();
+      return;
+    }
+
+    const container = this.frameDocument?.getElementById('ok-btn-container');
+
+    if(!container) {
+      return;
+    }
+
+    for(const button of buttons) {
+      const host = this.frameDocument!.createElement('div');
+      container.appendChild(host);
+
+      const ref = createComponent(Button, {
+        environmentInjector: this.injector,
+        hostElement: host
+      });
+
+      ref.instance.text = button.label;
+      ref.changeDetectorRef.detectChanges();
+      this.appRef.attachView(ref.hostView);
+
+      host.addEventListener('click', () => this.runButtonAction(button));
+      this.buttonRefs.push(ref);
+    }
+  }
+
+  /**
+   * Fuehrt aus, was am Knopf eingestellt ist.
+   *
+   * `command` nimmt denselben Weg wie das Link-Element: ein ui-command-Ereignis,
+   * das die Anwendung aufgreift und als Chatbefehl schickt. `submit` sammelt die
+   * Werte der Felder ein und meldet sie als ui-submit; wer nichts damit anfaengt,
+   * bekommt wenigstens ein geschlossenes Fenster.
+   */
+  protected runButtonAction(button: PopupButton): void {
+    const target = (button.target ?? '').trim();
+
+    switch(button.action) {
+      case 'command':
+        if(target.length > 0) {
+          this.dispatch('ui-command', target);
+        }
+
+        this.close();
+      break;
+
+      case 'url':
+        if(target.length > 0) {
+          this.frameWindow?.open(target, '_blank', 'noopener');
+        }
+      break;
+
+      case 'submit':
+        this.dispatch('ui-submit', {
+          name:   this.config.id,
+          values: Object.fromEntries(this.popupRenderer?.getValues() ?? new Map())
+        });
+
+        this.close();
+      break;
+
+      default:
+        this.close();
+      break;
+    }
+  }
+
+  private dispatch(name: string, detail: unknown): void {
+    const body = this.frameDocument?.querySelector('.mcs-popup-wrapper');
+
+    body?.dispatchEvent(new CustomEvent(name, {
+      detail:   detail,
+      bubbles:  true,
+      composed: true
+    }));
+
+    // Zusaetzlich am oeffnenden Fenster: Das Popup ist ein eigenes Dokument,
+    // ein Ereignis darin erreicht die Anwendung sonst nicht.
+    window.dispatchEvent(new CustomEvent(name, { detail: detail }));
+  }
+
   protected renderOkButton(): void {
     if (!this.frameDocument) {
       return;
@@ -634,6 +794,10 @@ export class PopupFrame extends Frame {
     this.okButtonRef.instance.text = 'OK';
     this.okButtonRef.changeDetectorRef.detectChanges();
     this.appRef.attachView(this.okButtonRef.hostView);
+
+    // Ohne Handler war das OK reine Zierde - das Fenster liess sich nur ueber
+    // das Fensterkreuz schliessen.
+    (hostElement as HTMLElement).addEventListener('click', () => this.close());
   }
 
   protected override cleanup(): void {
@@ -647,6 +811,13 @@ export class PopupFrame extends Frame {
       this.okButtonRef.destroy();
       this.okButtonRef = null;
     }
+
+    for (const ref of this.buttonRefs) {
+      this.appRef.detachView(ref.hostView);
+      ref.destroy();
+    }
+
+    this.buttonRefs = [];
     super.cleanup();
   }
 
