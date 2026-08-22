@@ -3,6 +3,13 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { Button, Calendar, Label, Line, Select, Textfield, CheckBox } from './Components';
 import { setSafeHtml } from './SafeHtml';
 
+/**
+ * Style-Varianten des Tabs-Elements. Die Werte sind zugleich die Endung der
+ * CSS-Klasse (`popup-tabs-pills`) und stammen aus dem Fenster-Designer des
+ * Admin-Bereichs (window-element.model.ts).
+ */
+const TAB_STYLES = ['pills', 'tabs', 'underline'];
+
 export class PopupRenderer {
   private componentRefs: Map<string, ComponentRef<any>> = new Map();
 
@@ -490,7 +497,10 @@ export class PopupRenderer {
 
   private renderTabs(element: any, container: HTMLElement): void {
     const tabsWrapper = this.frameDocument!.createElement('div');
-    tabsWrapper.className = 'popup-tabs-wrapper';
+    // Der eingestellte Style entscheidet nur ueber eine Modifikator-Klasse; das
+    // Aussehen steht in PopupFrame.ts bei den uebrigen popup-*-Regeln.
+    const style = TAB_STYLES.includes(element.style) ? element.style : 'pills';
+    tabsWrapper.className = `popup-tabs-wrapper popup-tabs-${style}`;
     container.appendChild(tabsWrapper);
 
     const tabsList = this.frameDocument!.createElement('div');
@@ -503,16 +513,22 @@ export class PopupRenderer {
 
     const tabs = element.tabs ?? [];
     const children = element.children ?? [];
+    // Welcher Tab beim Oeffnen vorne liegt, stellt der Fenster-Designer ein.
+    // Ein Index aus einer Zeit mit mehr Tabs darf dabei nicht ins Leere zeigen.
+    const active = Math.min(
+      Math.max(0, Math.trunc(Number(element.activeTab)) || 0),
+      Math.max(0, Math.max(tabs.length, children.length) - 1)
+    );
 
     tabs.forEach((tab: any, index: number) => {
       const tabLabel = typeof tab === 'string' ? tab : (tab.label ?? `Tab ${index + 1}`);
       const tabButton = this.frameDocument!.createElement('button');
-      tabButton.className = `popup-tab-button ${index === 0 ? 'active' : ''}`;
+      tabButton.className = `popup-tab-button ${index === active ? 'active' : ''}`;
       tabButton.textContent = tabLabel;
       tabButton.type = 'button';
 
       const tabPanel = this.frameDocument!.createElement('div');
-      tabPanel.className = `popup-tab-panel ${index === 0 ? 'active' : ''}`;
+      tabPanel.className = `popup-tab-panel ${index === active ? 'active' : ''}`;
       tabPanel.id = `tab-${element.name}-${index}`;
 
       if (typeof tab === 'object' && tab.content) {

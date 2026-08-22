@@ -325,6 +325,65 @@ export class PopupFrame extends Frame {
         display: block !important;
       }
 
+      /*
+        Die drei Style-Varianten des Tabs-Elements aus dem Fenster-Designer.
+        Die Grundform oben ist die Variante "tabs".
+      */
+      .popup-tabs-tabs .popup-tab-button {
+        margin-bottom: -2px !important;
+        border: 1px solid transparent !important;
+        border-radius: 4px 4px 0 0 !important;
+      }
+
+      .popup-tabs-tabs .popup-tab-button.active {
+        background: #fff !important;
+        border-color: #ddd !important;
+        border-bottom-color: #fff !important;
+      }
+
+      .popup-tabs-underline {
+        border: none !important;
+        border-radius: 0 !important;
+      }
+
+      .popup-tabs-underline .popup-tabs-list {
+        background: transparent !important;
+      }
+
+      .popup-tabs-underline .popup-tab-panel {
+        padding: 15px 0 !important;
+      }
+
+      .popup-tabs-pills {
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+
+      .popup-tabs-pills .popup-tabs-list {
+        gap: 8px !important;
+        border-bottom: none !important;
+        background: transparent !important;
+        flex-wrap: wrap !important;
+      }
+
+      .popup-tabs-pills .popup-tab-button {
+        flex: 0 0 auto !important;
+        padding: 8px 16px !important;
+        border-radius: 999px !important;
+        border-bottom: none !important;
+        background: #eef1f5 !important;
+      }
+
+      .popup-tabs-pills .popup-tab-button.active {
+        background: #0066cc !important;
+        color: #fff !important;
+      }
+
+      .popup-tabs-pills .popup-tab-panel {
+        padding: 15px 0 !important;
+      }
+
       .popup-grid-wrapper {
         display: grid !important;
         margin-bottom: 15px !important;
