@@ -101,10 +101,10 @@ export class Frame {
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, shrink-to-fit=no" />
-        <link rel="icon" href="./icon.svg" type="image/svg" />
+        <link rel="icon" href="./assets/icon.svg" type="image/svg" />
         <link rel="manifest" href="./manifest.json" />
-        <link rel="mask-icon" href="./icon.svg" color="#444444" />
-        <link rel="icon" href="./icon.ico" />
+        <link rel="mask-icon" href="./assets/icon.svg" color="#444444" />
+        <link rel="icon" href="./assets/icon.ico" />
         <meta name="theme-color" content="#444444" />
         <title>${this.config.title || 'Frame'}</title>
         <style>
