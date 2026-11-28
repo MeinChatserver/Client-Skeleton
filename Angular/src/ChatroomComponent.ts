@@ -959,7 +959,24 @@ export class ChatroomComponent implements AfterViewChecked, OnDestroy {
     return message.type.toLowerCase();
   }
 
+  /**
+   * Je Nachricht dasselbe SafeHtml-Objekt. Ein neues Objekt bei jeder Change Detection lässt Angular das
+   * innerHTML jedes Mal neu setzen; Links werden dabei zwischen mousedown und mouseup ersetzt und der Klick geht verloren.
+   */
+  private contentCache = new WeakMap<ChatMessage, SafeHtml>();
+
   getMessageContent(message: ChatMessage): SafeHtml {
+    let content = this.contentCache.get(message);
+
+    if(!content) {
+      content = this.buildMessageContent(message);
+      this.contentCache.set(message, content);
+    }
+
+    return content;
+  }
+
+  private buildMessageContent(message: ChatMessage): SafeHtml {
     let html: string;
 
     switch(message.type) {
