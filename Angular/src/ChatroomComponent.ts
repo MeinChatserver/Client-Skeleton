@@ -17,6 +17,7 @@ import { FeatureService, FeatureType, ListBurnFeature, ListGlowFeature } from '.
 import {FormsModule} from '@angular/forms';
 import {ChatroomFrame} from './ChatroomFrame';
 import {PrivateFrame} from './PrivateFrame';
+import { AutoScroll } from './Components/AutoScroll';
 
 export const CHATROOM_STYLES = `
   :host {
@@ -309,7 +310,9 @@ export class ChatroomComponent implements AfterViewChecked, OnDestroy {
   userIcons = signal<Map<string, Icon[]>>(new Map());
   selectedUsers = signal<User[]>([]);
   isConnected = signal<boolean>(true);
+  /** Beim Öffnen bzw. Neubefüllen einmal sicher nach unten, danach folgt AutoScroll neuen Nachrichten. */
   private pendingScroll = false;
+  private autoScroll: AutoScroll | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
@@ -411,15 +414,13 @@ export class ChatroomComponent implements AfterViewChecked, OnDestroy {
   });
 
   ngAfterViewChecked(): void {
-    if (this.pendingScroll && this.messagesContainer) {
-      const el = this.messagesContainer.nativeElement;
-      const win = el.ownerDocument.defaultView || window;
+    if (!this.autoScroll && this.messagesContainer) {
+      this.autoScroll = new AutoScroll(this.messagesContainer.nativeElement);
+    }
 
-      // Nach dem nächsten Browser-Layout scrollen, damit scrollHeight korrekt ist
+    if (this.pendingScroll && this.autoScroll) {
       this.pendingScroll = false;
-      win.requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight;
-      });
+      this.autoScroll.keep(true);
     }
 
     this.initializeCanvasIfNeeded();
@@ -432,6 +433,9 @@ export class ChatroomComponent implements AfterViewChecked, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.autoScroll?.destroy();
+    this.autoScroll = null;
+
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
@@ -625,8 +629,8 @@ export class ChatroomComponent implements AfterViewChecked, OnDestroy {
   }
 
   addMessage(message: ChatMessage): void {
+    // Nach unten scrollt AutoScroll, aber nur, wenn man unten war.
     this.messages.update(msgs => [...msgs, message]);
-    this.pendingScroll = true;
   }
 
   clearMessages(): void {

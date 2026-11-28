@@ -9,6 +9,7 @@ import {
   ViewEncapsulation,
   CUSTOM_ELEMENTS_SCHEMA,
   inject,
+  OnDestroy,
   signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -19,6 +20,7 @@ import { Client } from './Client';
 import { ChatMessage, ChatMessageType } from './ChatMessage';
 import { PrivateFrame } from './PrivateFrame';
 import { ProfileOpen } from './Models/Network/ProfileOpen';
+import { AutoScroll } from './Components/AutoScroll';
 
 export const PRIVATE_STYLES = `
   body {
@@ -99,7 +101,7 @@ export const PRIVATE_STYLES = `
   `,
   styles: []
 })
-export class PrivateComponent implements AfterViewChecked {
+export class PrivateComponent implements AfterViewChecked, OnDestroy {
   @Input() client!: Client;
   @Input() frame!: PrivateFrame;
   @Output() sendMessage = new EventEmitter<string>();
@@ -108,6 +110,7 @@ export class PrivateComponent implements AfterViewChecked {
   @ViewChild('messageInput') messageInput?: any;
 
   messages = signal<ChatMessage[]>([]);
+  private autoScroll: AutoScroll | null = null;
   private sanitizer = inject(DomSanitizer);
   private pendingScroll = false;
 
@@ -117,8 +120,8 @@ export class PrivateComponent implements AfterViewChecked {
   }
 
   addMessage(message: ChatMessage): void {
+    // Nach unten scrollt AutoScroll, aber nur, wenn man unten war.
     this.messages.update(msgs => [...msgs, message]);
-    this.pendingScroll = true;
   }
 
   clearMessages(): void {
@@ -161,15 +164,19 @@ export class PrivateComponent implements AfterViewChecked {
     }
   }
 
-  ngAfterViewChecked(): void {
-    if(this.pendingScroll && this.messagesContainer) {
-      const el = this.messagesContainer.nativeElement;
-      const win = el.ownerDocument.defaultView || window;
+  ngOnDestroy(): void {
+    this.autoScroll?.destroy();
+    this.autoScroll = null;
+  }
 
+  ngAfterViewChecked(): void {
+    if(!this.autoScroll && this.messagesContainer) {
+      this.autoScroll = new AutoScroll(this.messagesContainer.nativeElement);
+    }
+
+    if(this.pendingScroll && this.autoScroll) {
       this.pendingScroll = false;
-      win.requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight;
-      });
+      this.autoScroll.keep(true);
     }
   }
 
